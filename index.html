@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Тест — Жай бөлшектерді және аралас сандарды көбейту. Өзара кері сандар</title>
+<style>
+  :root{
+    --ink:#1d2433; --muted:#5b6475; --line:#d6dae2; --bg:#f5f6f8;
+    --paper:#ffffff; --accent:#1f3a68; --accent-soft:#e8edf5;
+    --ok:#2e6b3a; --bad:#9b2c2c; --warn:#8a5a00;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:17px;line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 14px 40px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:26px 24px}
+  h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:normal;color:var(--accent);margin:0 0 6px}
+  h1{font-size:25px} h2{font-size:21px}
+  .sub{color:var(--muted);margin:0 0 18px}
+  .meta{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 0;margin:16px 0 20px}
+  .meta div{margin:3px 0}
+  .meta b{display:inline-block;min-width:110px;font-weight:600;color:var(--muted)}
+  label.f{display:block;font-weight:600;margin:14px 0 6px}
+  input[type=text],select{width:100%;padding:11px 12px;font-size:17px;border:1px solid var(--line);border-radius:4px;background:#fff;color:var(--ink)}
+  input[type=text]:focus,select:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+  .variants{display:flex;gap:10px}
+  .variants label{flex:1;border:1px solid var(--line);border-radius:4px;padding:11px;text-align:center;cursor:pointer;user-select:none}
+  .variants input{display:none}
+  .variants input:checked + span{font-weight:700;color:var(--accent)}
+  .variants label.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .rules{font-size:15px;color:var(--muted);margin-top:18px;padding-left:18px}
+  .rules li{margin:3px 0}
+  .btn{display:inline-block;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:17px;padding:11px 26px;border-radius:4px;cursor:pointer}
+  .btn:disabled{background:#b9c0cc;border-color:#b9c0cc;cursor:not-allowed}
+  .btn.ghost{background:#fff;color:var(--accent)}
+  .actions{margin-top:22px;text-align:right}
+  .topbar{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:18px;font-size:15px;color:var(--muted)}
+  .timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);border:1px solid var(--line);padding:3px 10px;border-radius:4px}
+  .timer.low{color:var(--bad);border-color:var(--bad)}
+  .progress{height:4px;background:var(--line);margin:-10px 0 18px}
+  .progress div{height:100%;background:var(--accent)}
+  .qnum{font-family:Georgia,serif;color:var(--accent);font-size:18px;margin-bottom:6px}
+  .qtext{font-size:19px;margin:0 0 20px}
+  .opts{list-style:none;padding:0;margin:0}
+  .opts li{margin:0 0 10px}
+  .opts label{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:4px;padding:12px 14px;cursor:pointer;min-height:56px}
+  .opts label.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .opts input{width:18px;height:18px;accent-color:var(--accent);flex:none}
+  .letter{font-weight:700;color:var(--muted);min-width:20px}
+  /* дроби */
+  .fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 2px;line-height:1.15;font-size:.92em}
+  .fr .n{border-bottom:1.5px solid currentColor;padding:0 3px}
+  .fr .d{padding:0 3px}
+  .mx{white-space:nowrap}
+  /* ввод числа */
+  .ansbox{border:1px solid var(--accent);border-radius:4px;min-height:54px;padding:10px 14px;font-size:26px;font-variant-numeric:tabular-nums;background:#fff;display:flex;align-items:center;letter-spacing:.5px}
+  .ansbox .ph{color:#a3a9b5;font-size:17px;letter-spacing:0}
+  .ansbox .caret{display:inline-block;width:2px;height:28px;background:var(--accent);margin-left:2px;animation:bl 1s steps(1) infinite}
+  @keyframes bl{50%{opacity:0}}
+  .hint{font-size:14px;color:var(--muted);margin:6px 0 12px}
+  .pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px}
+  .pad button{font-size:21px;padding:13px 0;border:1px solid var(--line);background:#fafbfc;border-radius:4px;color:var(--ink);cursor:pointer;touch-action:manipulation}
+  .pad button:active{background:var(--accent-soft)}
+  .pad button.op{background:#eef1f6;color:var(--accent);font-weight:600}
+  /* модальное окно */
+  .modal{position:fixed;inset:0;background:rgba(20,26,38,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+  .modal.show{display:flex}
+  .modal .box{background:#fff;border-radius:6px;max-width:440px;width:100%;padding:22px;border-top:4px solid var(--warn)}
+  .modal h3{margin:0 0 10px;font-family:Georgia,serif;font-weight:normal;color:var(--warn)}
+  /* результат */
+  table.res{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
+  table.res td,table.res th{border:1px solid var(--line);padding:6px 8px;text-align:center}
+  table.res th{background:var(--accent-soft);font-weight:600}
+  .ok{color:var(--ok);font-weight:700} .bad{color:var(--bad);font-weight:700}
+  .score{font-size:34px;font-family:Georgia,serif;color:var(--accent);margin:6px 0}
+  .status{font-size:15px;color:var(--muted);margin-top:10px}
+  .foot{text-align:center;color:var(--muted);font-size:13px;margin-top:14px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Бастапқы бет -->
+  <div class="card" id="startScreen">
+    <h1>Тест</h1>
+    <p class="sub">Жай бөлшектерді және аралас сандарды көбейту. Өзара кері сандар</p>
+    <div class="meta">
+      <div><b>Пән:</b> Математика</div>
+      <div><b>Мұғалім:</b> математика пәнінің мұғалімі – Кунгозин Даулет Багдашұлы</div>
+      <div><b>Мақсаттар:</b> 5.1.2.21; 5.1.1.12; 5.1.2.22</div>
+    </div>
+
+    <label class="f" for="fio">Тегі, аты</label>
+    <input type="text" id="fio" placeholder="Введите ФИ" autocomplete="off">
+
+    <label class="f" for="cls">Сынып</label>
+    <select id="cls">
+      <option value="">— сыныпты таңдаңыз —</option>
+      <option value="5Ә">5Ә</option>
+    </select>
+
+    <label class="f">Нұсқа</label>
+    <div class="variants" id="variants">
+      <label><input type="radio" name="var" value="1"><span>1-нұсқа</span></label>
+      <label><input type="radio" name="var" value="2"><span>2-нұсқа</span></label>
+    </div>
+
+    <ul class="rules">
+      <li>Тест 10 тапсырмадан тұрады, әр тапсырма — 1 балл (барлығы 10 балл).</li>
+      <li>Әр сұраққа 3 минут беріледі. Уақыт біткенде келесі сұраққа автоматты түрде өтеді.</li>
+      <li>Алдыңғы сұраққа қайтып оралуға болмайды.</li>
+      <li>Тест кезінде қойындыны (бетті) жасыруға немесе басқа бетке өтуге болмайды — бұл жағдайда баға 1 баллға төмендетіледі.</li>
+    </ul>
+
+    <div class="actions"><button class="btn" id="startBtn" disabled>Келесі</button></div>
+  </div>
+
+  <!-- Сұрақ беті -->
+  <div class="card hidden" id="qScreen">
+    <div class="topbar">
+      <span id="qInfo"></span>
+      <span class="timer" id="timer">03:00</span>
+    </div>
+    <div class="progress"><div id="prog" style="width:0%"></div></div>
+    <div id="qBody"></div>
+    <div class="actions"><button class="btn" id="nextBtn">Келесі</button></div>
+  </div>
+
+  <!-- Нәтиже беті -->
+  <div class="card hidden" id="resScreen">
+    <h2>Тест аяқталды</h2>
+    <div id="resBody"></div>
+  </div>
+
+  <div class="foot">Математика · Кунгозин Д. Б.</div>
+</div>
+
+<!-- Ескерту -->
+<div class="modal" id="warnModal">
+  <div class="box">
+    <h3>Ескерту!</h3>
+    <p>Сіз тест кезінде қойындыны жасырдыңыз немесе басқа бетке өттіңіз. Бұл жағдайда <b>бағаңыз 1 баллға төмендетіледі</b>.</p>
+    <p>Жасыру саны: <b id="warnCount">0</b></p>
+    <p>Тест жалғасады. Тестті соңына дейін осы бетте орындаңыз.</p>
+    <div class="actions"><button class="btn" id="warnOk">Түсіндім, жалғастыру</button></div>
+  </div>
+</div>
+
+<script>
+/* ======== НАСТРОЙКА: вставьте сюда URL веб-приложения Apps Script ======== */
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzL3sR2-O3qwq8j3AGFXqaOurUuk2Z3gFMy-jfEdAhw_alsrRUg6f0SLxL1-8xPVIAa/exec";
+/* ======================================================================== */
+
+const TOPIC = "Жай бөлшектерді және аралас сандарды көбейту. Өзара кері сандар";
+const Q_TIME = 180; // секунд на вопрос
+
+// дробь и смешанное число
+const f = (n, d) => `<span class="fr"><span class="n">${n}</span><span class="d">${d}</span></span>`;
+const m = (w, n, d) => `<span class="mx">${w}${f(n, d)}</span>`;
+
+/* type: "mc" — выбор ответа (первый вариант в opts — правильный, порядок перемешивается),
+   type: "num" — числовой ответ */
+const VARIANTS = {
+  1: [
+    {type:"mc", text:`Көбейтуді орындаңыз: ${f(3,4)} · ${f(2,5)}`,
+      opts:[f(3,10), f(5,9), f(8,15), f(15,8)]},
+    {type:"mc", text:`Көбейтуді орындаңыз: ${m(2,1,3)} · ${f(3,7)}`,
+      opts:["1", m(2,1,7), f(1,7), "2"]},
+    {type:"mc", text:`Өзара кері сандар дегеніміз — …`,
+      opts:["көбейтіндісі 1-ге тең екі сан","қосындысы 0-ге тең екі сан","айырмасы 1-ге тең екі сан","бөліндісі 0-ге тең екі сан"]},
+    {type:"mc", text:`${f(5,8)} санына кері санды табыңыз.`,
+      opts:[m(1,3,5), "−"+f(5,8), f(3,8), f(5,80)]},
+    {type:"mc", text:`${m(2,1,4)} санына кері санды табыңыз.`,
+      opts:[f(4,9), f(9,4), f(1,9), m(4,1,2)]},
+    {type:"mc", text:`Қай сандар жұбы өзара кері сандар болады?`,
+      opts:["0,2 және 5","0,5 және 5",`${f(1,3)} және 0,3`,"7 және −7"]},
+    {type:"mc", text:`Тіктөртбұрыштың ұзындығы ${m(3,1,3)} см, ені ${f(3,5)} см. Тіктөртбұрыштың ауданын табыңыз.`,
+      opts:["2 см²", m(3,1,5)+" см²", m(7,13,15)+" см²", m(1,1,2)+" см²"]},
+    {type:"mc", text:`Көбейтуді орындаңыз: ${m(1,1,5)} · ${m(2,1,2)}`,
+      opts:["3", m(2,1,10), m(3,7,10), f(12,25)]},
+    {type:"num", text:`Көбейтуді орындаңыз: ${f(4,9)} · 27.<br>Жауабын сан түрінде енгізіңіз.`, answer:12},
+    {type:"num", text:`${m(1,1,4)} санына кері санды табыңыз.<br>Жауабын ондық бөлшек түрінде енгізіңіз (мысалы: 0,5).`, answer:0.8}
+  ],
+  2: [
+    {type:"mc", text:`Көбейтуді орындаңыз: ${f(2,3)} · ${f(5,7)}`,
+      opts:[f(10,21), f(7,10), f(14,15), f(21,10)]},
+    {type:"mc", text:`Көбейтуді орындаңыз: ${m(1,2,5)} · ${f(5,7)}`,
+      opts:["1", m(1,2,7), f(2,7), "2"]},
+    {type:"mc", text:`Қай тұжырым дұрыс?`,
+      opts:["Өзара кері сандардың көбейтіндісі 1-ге тең","Өзара кері сандардың қосындысы 1-ге тең","0 санына кері сан 0-ге тең","Кез келген санға кері сан сол санның өзіне тең"]},
+    {type:"mc", text:`${f(7,11)} санына кері санды табыңыз.`,
+      opts:[m(1,4,7), "−"+f(7,11), f(4,11), f(7,110)]},
+    {type:"mc", text:`${m(3,1,3)} санына кері санды табыңыз.`,
+      opts:[f(3,10), f(10,3), f(1,10), m(3,1,3)]},
+    {type:"mc", text:`Қай сандар жұбы өзара кері сандар болады?`,
+      opts:["0,25 және 4","0,4 және 4",`${f(1,5)} және 0,5`,"9 және −9"]},
+    {type:"mc", text:`Жаяу адам ${m(4,1,2)} км/сағ жылдамдықпен ${m(2,2,3)} сағат жүрді. Ол қанша жол жүрді?`,
+      opts:["12 км", m(8,1,3)+" км", m(7,1,6)+" км", m(1,11,16)+" км"]},
+    {type:"mc", text:`Көбейтуді орындаңыз: ${m(2,1,4)} · ${m(1,1,3)}`,
+      opts:["3", m(2,1,12), m(3,7,12), m(1,11,16)]},
+    {type:"num", text:`Көбейтуді орындаңыз: ${f(5,6)} · 42.<br>Жауабын сан түрінде енгізіңіз.`, answer:35},
+    {type:"num", text:`${m(2,1,2)} санына кері санды табыңыз.<br>Жауабын ондық бөлшек түрінде енгізіңіз (мысалы: 0,5).`, answer:0.4}
+  ]
+};
+
+/* ---------- состояние ---------- */
+const S = {name:"", cls:"", variant:"", qs:[], i:0, answers:[], hideCount:0,
+           active:false, deadline:0, tId:null, started:0, numVal:"", sel:null};
+const $ = id => document.getElementById(id);
+
+/* ---------- стартовое окно ---------- */
+function checkStart(){
+  const v = document.querySelector('input[name=var]:checked');
+  document.querySelectorAll('#variants label').forEach(l=>l.classList.toggle('sel', l.querySelector('input').checked));
+  $('startBtn').disabled = !($('fio').value.trim().length >= 3 && $('cls').value && v);
+}
+$('fio').addEventListener('input', checkStart);
+$('cls').addEventListener('change', checkStart);
+document.querySelectorAll('input[name=var]').forEach(r=>r.addEventListener('change', checkStart));
+
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+$('startBtn').addEventListener('click', ()=>{
+  S.name = $('fio').value.trim().replace(/\s+/g,' ');
+  S.cls = $('cls').value;
+  S.variant = document.querySelector('input[name=var]:checked').value;
+  S.qs = VARIANTS[S.variant].map(q=>{
+    if(q.type==="mc"){
+      const o = q.opts.map((h,k)=>({h, ok:k===0}));
+      return {...q, opts:shuffle(o)};
+    }
+    return {...q};
+  });
+  S.answers = new Array(10).fill(null);
+  S.i = 0; S.hideCount = 0; S.active = true; S.started = Date.now();
+  $('startScreen').classList.add('hidden');
+  $('qScreen').classList.remove('hidden');
+  renderQ();
+});
+
+/* ---------- вопросы ---------- */
+function renderQ(){
+  const q = S.qs[S.i];
+  S.sel = null; S.numVal = "";
+  $('qInfo').textContent = `${S.variant}-нұсқа · Сұрақ ${S.i+1} / ${S.qs.length}`;
+  $('prog').style.width = (S.i/S.qs.length*100)+'%';
+  $('nextBtn').textContent = S.i === S.qs.length-1 ? 'Аяқтау' : 'Келесі';
+  let h = `<div class="qnum">${S.i+1}-тапсырма</div><p class="qtext">${q.text}</p>`;
+  if(q.type==="mc"){
+    const L = ['A','B','C','D'];
+    h += '<ul class="opts">' + q.opts.map((o,k)=>
+      `<li><label data-k="${k}"><input type="radio" name="opt" value="${k}"><span class="letter">${L[k]})</span><span>${o.h}</span></label></li>`).join('') + '</ul>';
+  } else {
+    h += `<div class="ansbox" id="ansbox"></div>
+      <div class="hint">Жауапты төмендегі пернелер арқылы енгізіңіз.</div>
+      <div class="pad">
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="op" data-k="back">⌫</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="op" data-k="C">C</button>
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="op" data-k="minus">−</button>
+        <button data-k="0">0</button><button class="op" data-k=",">,</button><button class="op" data-k="pm">±</button><span></span>
+      </div>`;
+  }
+  $('qBody').innerHTML = h;
+  if(q.type==="mc"){
+    $('qBody').querySelectorAll('.opts input').forEach(inp=>inp.addEventListener('change', ()=>{
+      S.sel = +inp.value;
+      $('qBody').querySelectorAll('.opts label').forEach(l=>l.classList.toggle('sel', +l.dataset.k===S.sel));
+    }));
+  } else {
+    $('qBody').querySelectorAll('.pad button').forEach(b=>b.addEventListener('click', ()=>padKey(b.dataset.k)));
+    drawAns();
+  }
+  startTimer();
+  window.scrollTo(0,0);
+}
+
+function padKey(k){
+  let v = S.numVal;
+  if(/^[0-9]$/.test(k)){
+    if(v.replace('-','').replace(',','').length >= 10) return;
+    if(v === '0') v = k; else if(v === '-0') v = '-'+k; else v += k;
+  } else if(k === ','){
+    if(!v.includes(',')) v = (v===''||v==='-') ? v+'0,' : v+',';
+  } else if(k === 'minus'){
+    if(v === '') v = '-';
+  } else if(k === 'pm'){
+    v = v.startsWith('-') ? v.slice(1) : '-'+v;
+  } else if(k === 'back'){
+    v = v.slice(0,-1);
+  } else if(k === 'C'){
+    v = '';
+  }
+  S.numVal = v; drawAns();
+}
+function drawAns(){
+  const box = $('ansbox'); if(!box) return;
+  box.innerHTML = S.numVal === '' ? '<span class="ph">Жауапты енгізіңіз</span><span class="caret"></span>'
+    : S.numVal.replace('-','−') + '<span class="caret"></span>';
+}
+
+// физическая клавиатура (компьютер)
+document.addEventListener('keydown', e=>{
+  if(!S.active || $('warnModal').classList.contains('show')) return;
+  const q = S.qs[S.i];
+  if(e.key === 'Enter'){ e.preventDefault(); nextQ(); return; }
+  if(!q || q.type!=="num") return;
+  if(/^[0-9]$/.test(e.key)) padKey(e.key);
+  else if(e.key===','||e.key==='.') padKey(',');
+  else if(e.key==='-') padKey(S.numVal===''?'minus':'pm');
+  else if(e.key==='Backspace'){ e.preventDefault(); padKey('back'); }
+  else if(e.key==='Escape'||e.key==='Delete') padKey('C');
+});
+
+/* ---------- таймер ---------- */
+function startTimer(){
+  clearInterval(S.tId);
+  S.deadline = Date.now() + Q_TIME*1000;
+  tick();
+  S.tId = setInterval(tick, 250);
+}
+function tick(){
+  const left = Math.max(0, Math.ceil((S.deadline - Date.now())/1000));
+  const t = $('timer');
+  t.textContent = String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+  t.classList.toggle('low', left <= 30);
+  if(left <= 0){ clearInterval(S.tId); nextQ(true); }
+}
+
+/* ---------- переход ---------- */
+function saveAnswer(){
+  const q = S.qs[S.i];
+  if(q.type==="mc"){
+    S.answers[S.i] = S.sel===null ? {given:"—", ok:false} : {given:"ABCD"[S.sel], ok:q.opts[S.sel].ok};
+  } else {
+    const raw = S.numVal;
+    const x = parseFloat(raw.replace(',','.'));
+    const valid = raw!=='' && raw!=='-' && !isNaN(x);
+    S.answers[S.i] = {given: valid ? raw : "—", ok: valid && Math.abs(x - q.answer) < 1e-9};
+  }
+}
+function nextQ(){
+  if(!S.active) return;
+  saveAnswer();
+  if(S.i < S.qs.length-1){ S.i++; renderQ(); }
+  else finish();
+}
+$('nextBtn').addEventListener('click', ()=>nextQ());
+
+/* ---------- контроль вкладки ---------- */
+document.addEventListener('visibilitychange', ()=>{
+  if(!S.active) return;
+  if(document.hidden){ S.hideCount++; }
+  else { $('warnCount').textContent = S.hideCount; $('warnModal').classList.add('show'); }
+});
+$('warnOk').addEventListener('click', ()=>$('warnModal').classList.remove('show'));
+window.addEventListener('beforeunload', e=>{ if(S.active){ e.preventDefault(); e.returnValue=''; } });
+
+/* ---------- итог ---------- */
+function finish(){
+  S.active = false; clearInterval(S.tId);
+  $('warnModal').classList.remove('show');
+  const raw = S.answers.filter(a=>a&&a.ok).length;
+  const penalty = S.hideCount > 0 ? 1 : 0;
+  const score = Math.max(0, raw - penalty);
+  const sec = Math.round((Date.now()-S.started)/1000);
+  const dur = Math.floor(sec/60)+' мин '+(sec%60)+' с';
+
+  let key = 'att_'+S.name.toLowerCase()+'_'+S.cls, att = 1;
+  try{ att = (+localStorage.getItem(key)||0)+1; localStorage.setItem(key, att); }catch(e){}
+
+  const payload = {
+    name:S.name, cls:S.cls, variant:S.variant, topic:TOPIC,
+    raw, penalty, score, max:10,
+    hidden: S.hideCount>0 ? "Иә" : "Жоқ", hideCount:S.hideCount,
+    duration:dur,
+    details: S.answers.map((a,k)=>`${k+1}:${a.ok?'+':'−'}(${a.given})`).join(' ')
+  };
+
+  $('qScreen').classList.add('hidden');
+  $('resScreen').classList.remove('hidden');
+  $('resBody').innerHTML = `
+    <div class="meta">
+      <div><b>Оқушы:</b> ${esc(S.name)}</div>
+      <div><b>Сынып:</b> ${S.cls}</div>
+      <div><b>Нұсқа:</b> ${S.variant}</div>
+      <div><b>Уақыт:</b> ${dur}</div>
+    </div>
+    <div>Дұрыс жауаптар: <b>${raw} / 10</b></div>
+    ${penalty ? `<div class="bad">Қойындыны жасырғаны үшін (${S.hideCount} рет): −1 балл</div>` : ''}
+    <div class="score">${score} / 10</div>
+    <table class="res"><tr><th>№</th>${S.answers.map((a,k)=>`<th>${k+1}</th>`).join('')}</tr>
+      <tr><td>Нәтиже</td>${S.answers.map(a=>`<td class="${a.ok?'ok':'bad'}">${a.ok?'✓':'✗'}</td>`).join('')}</tr></table>
+    <div class="status" id="sendStatus">Нәтиже жіберілуде…</div>
+    <div class="actions"><button class="btn ghost hidden" id="resend">Қайта жіберу</button></div>`;
+  $('prog').style.width = '100%';
+  sendResult(payload);
+  $('resend').onclick = ()=>sendResult(payload);
+}
+function esc(s){ return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+function sendResult(p){
+  const st = $('sendStatus'), rb = $('resend');
+  if(!SCRIPT_URL.startsWith('https://')){
+    st.textContent = 'Нәтиже жіберілмеді: мұғалім Google кесте сілтемесін (SCRIPT_URL) әлі енгізбеген.'; return;
+  }
+  st.textContent = 'Нәтиже жіберілуде…'; rb.classList.add('hidden');
+  fetch(SCRIPT_URL, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(p)})
+    .then(()=>{ st.textContent = 'Нәтиже мұғалімге жіберілді. Рахмет!'; })
+    .catch(()=>{ st.textContent = 'Нәтиже жіберілмеді. Интернетті тексеріп, «Қайта жіберу» батырмасын басыңыз.'; rb.classList.remove('hidden'); });
+}
+</script>
+</body>
+</html>
